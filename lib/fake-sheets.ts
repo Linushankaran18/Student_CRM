@@ -1,6 +1,6 @@
 // A pretend Google Sheets, held in memory. It copies the behaviour the CRM
 // relies on: trailing blanks are dropped, and appends go after the last row.
-import { COLUMNS, type Tab } from "../lib/constants";
+import { COLUMNS, type Tab } from "./constants";
 
 export class FakeSheets {
   tabs = new Map<string, string[][]>();

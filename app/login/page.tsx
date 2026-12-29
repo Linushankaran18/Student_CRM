@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
+import { demoMode } from "@/lib/demo";
 import { missingSettings } from "@/lib/setup-check";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -13,6 +15,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  if (demoMode()) redirect("/");
   const { error } = await searchParams;
   const message =
     typeof error === "string"

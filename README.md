@@ -25,6 +25,12 @@ change on every build, so Google sign-in works only on addresses you have regist
 **Before real use**: the starter checklists are a rough guide, not visa advice. Compare each one
 with the country's official site and edit it in Settings.
 
+## Demo mode (no sign-in)
+
+Put `DISABLE_SIGN_IN=true` in `.env.local` and run `npm run dev`. The CRM opens without sign-in and
+uses made-up data held in memory. It never touches the real Sheet, and production builds ignore it.
+Set it to `false` to go back to Google sign-in.
+
 ## Commands
 
 | Command | What it does |

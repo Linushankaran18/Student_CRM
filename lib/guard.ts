@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { DEMO_USER, demoMode } from "@/lib/demo";
 import { findStaff, type StaffUser } from "@/lib/staff";
 
 /**
@@ -9,6 +10,7 @@ import { findStaff, type StaffUser } from "@/lib/staff";
  * their next click rather than when their cookie expires.
  */
 export async function requireStaff(): Promise<StaffUser> {
+  if (demoMode()) return DEMO_USER;
   const session = await auth();
   const email = session?.user?.email;
   if (!email) redirect("/login");

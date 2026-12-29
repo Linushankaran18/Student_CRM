@@ -6,6 +6,7 @@ import { cache } from "react";
 import { JWT } from "google-auth-library";
 import { COLUMNS, type Activity, type Row, type Snapshot, type Student, type Tab } from "./constants";
 import { DEFAULT_CHECKLISTS } from "./default-checklists";
+import { demoMode } from "./demo";
 import { AppError } from "./errors";
 import { describeChanges, planDocuments, todayInColombo } from "./logic";
 import type {
@@ -44,11 +45,14 @@ function googleClient(): JWT {
 
 /** One request to the Sheets API, with no retry. */
 async function call<T>(path: string, body?: unknown): Promise<T> {
-  const { token } = await googleClient().getAccessToken();
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${env("GOOGLE_SHEET_ID")}${path}`;
+  const demo = demoMode();
+  const send = demo ? (await import("./demo-sheet")).demoFetch : fetch;
+  const token = demo ? "" : (await googleClient().getAccessToken()).token;
+  const sheetId = demo ? "demo" : env("GOOGLE_SHEET_ID");
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}${path}`;
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await send(url, {
       method: body === undefined ? "GET" : "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),

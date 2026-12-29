@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeSheets } from "./fake-sheets";
+import { FakeSheets } from "../lib/fake-sheets";
 import * as repo from "../lib/repo";
 import { findStaff } from "../lib/staff";
 import type { ApplicationEdit, NewApplicationInput, StudentInput } from "../lib/schemas";
