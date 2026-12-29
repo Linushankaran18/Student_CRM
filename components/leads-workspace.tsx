@@ -87,14 +87,14 @@ function Board({ leads, today, onDone }: { leads: LeadItem[]; today: string; onD
           .sort((a, b) => a.nextFollowUpDate.localeCompare(b.nextFollowUpDate));
         return (
           <section key={status} aria-label={status}
-            className={`rounded-lg border p-3 ${over === status ? "border-brand bg-brand-soft" : "border-line bg-stone-100"}`}
+            className={`rounded-lg border p-3 transition-colors ${over === status ? "border-brand bg-brand-soft" : "border-line bg-stone-100"}`}
             onDragOver={(e) => { e.preventDefault(); setOver(status); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(""); }}
             onDrop={(e) => { e.preventDefault(); setOver(""); move(e.dataTransfer.getData("text/plain"), status); }}>
             <h2 className="px-1 font-semibold">{status} <span className="text-muted">({cards.length})</span></h2>
             <ul className="mt-3 min-h-16 space-y-3">
               {cards.map((lead) => (
-                <li key={lead.id} className="rounded-md border border-line bg-white p-3 text-sm">
+                <li key={lead.id} className="lead-card rounded-md border border-line bg-white p-3 text-sm">
                   <div draggable className="cursor-grab"
                     onDragStart={(e) => { e.dataTransfer.setData("text/plain", lead.id); e.dataTransfer.effectAllowed = "move"; }}>
                     <span aria-hidden="true" className="float-right pl-2 text-muted">⠿</span>
@@ -184,6 +184,7 @@ export function LeadsWorkspace({ leads, owners, today }: {
       </div>
       <p role={message && !message.ok ? "alert" : "status"}
         className={message ? `mt-4 rounded-md px-3 py-2 text-sm ${message.ok ? "bg-brand-soft text-brand-dark" : "bg-red-50 text-red-800"}` : ""}>
+        {message?.ok && <span key={message.text} className="pop mr-1 inline-block" aria-hidden="true">✓</span>}
         {message?.text}
       </p>
       <div className="mt-5 space-y-5">

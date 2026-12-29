@@ -3,13 +3,14 @@ import type { Lead } from "@/lib/constants";
 import { formatDate } from "@/lib/logic";
 import { Badge } from "./ui";
 
-export function LeadList({ title, leads, empty, late }: {
-  title: string; leads: Lead[]; empty: string; late?: boolean;
+export function LeadList({ title, leads, empty, today }: {
+  title: string; leads: Lead[]; empty: string; today: string;
 }) {
+  const isLate = (lead: Lead) => lead.nextFollowUpDate < today;
   return (
-    <section className="card">
+    <section className="card h-full">
       <h2 className="font-semibold">
-        {title} <span className={late && leads.length ? "text-red-700" : "text-muted"}>({leads.length})</span>
+        {title} <span className={leads.some(isLate) ? "text-red-700" : "text-muted"}>({leads.length})</span>
       </h2>
       {leads.length === 0 && <p className="mt-2 text-sm text-muted">{empty}</p>}
       <ul className="mt-2 divide-y divide-line">
@@ -25,7 +26,7 @@ export function LeadList({ title, leads, empty, late }: {
             </div>
             <div className="flex items-center gap-3">
               <Badge>{lead.status}</Badge>
-              <span className={late ? "text-red-700" : "text-muted"}>{formatDate(lead.nextFollowUpDate) || "No date"}</span>
+              <span className={isLate(lead) ? "text-red-700" : "text-muted"}>{formatDate(lead.nextFollowUpDate) || "No date"}</span>
             </div>
           </li>
         ))}

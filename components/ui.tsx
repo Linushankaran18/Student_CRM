@@ -66,7 +66,9 @@ export function Progress({ stage }: { stage: string }) {
       </p>
       <div className="mt-2 flex gap-1" aria-hidden="true">
         {STAGES.map((s, i) => (
-          <span key={s} title={s} className={`h-1.5 flex-1 rounded-full ${i <= reached ? "bg-brand" : "bg-line"}`} />
+          <span key={s} title={s} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+            {i <= reached && <span className="bar block h-full bg-brand" style={{ animationDelay: `${i * 60}ms` }} />}
+          </span>
         ))}
       </div>
     </div>

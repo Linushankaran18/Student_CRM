@@ -25,22 +25,22 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
           Do not enter real student details.
         </p>
       )}
-      <header className="border-b border-line bg-white print:hidden">
+      <header className="glass z-20 border-x-0 border-t-0 sm:sticky sm:top-0 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/" className="font-semibold text-brand">Student CRM</Link>
           <nav className="flex flex-wrap gap-x-5 text-sm">
-            <Link href="/" className="hover:text-brand">Dashboard</Link>
-            <Link href="/leads" className="hover:text-brand">
+            <Link href="/" className="nav-link hover:text-brand">Dashboard</Link>
+            <Link href="/leads" className="nav-link hover:text-brand">
               Follow-ups{" "}
               {waiting > 0 && (
-                <span className="rounded-full bg-red-700 px-1.5 py-0.5 text-xs font-medium text-white">
+                <span key={waiting} className="pop inline-block rounded-full bg-red-700 px-1.5 py-0.5 text-xs font-medium text-white">
                   {waiting}<span className="sr-only"> of yours due</span>
                 </span>
               )}
             </Link>
-            <Link href="/students" className="hover:text-brand">Students</Link>
-            <Link href="/students/new" className="hover:text-brand">Add student</Link>
-            {staff.role === "admin" && <Link href="/settings" className="hover:text-brand">Settings</Link>}
+            <Link href="/students" className="nav-link hover:text-brand">Students</Link>
+            <Link href="/students/new" className="nav-link hover:text-brand">Add student</Link>
+            {staff.role === "admin" && <Link href="/settings" className="nav-link hover:text-brand">Settings</Link>}
           </nav>
           <form action={signOutNow} className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-muted sm:inline">{staff.email}</span>

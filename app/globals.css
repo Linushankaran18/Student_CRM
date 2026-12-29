@@ -17,11 +17,35 @@
 
 :root {
   color-scheme: light;
+  interpolate-size: allow-keywords; /* lets sections animate to their natural height */
+}
+
+html {
+  background: var(--color-paper);
+  scroll-padding-top: 5rem; /* keeps linked sections clear of the sticky menu */
+}
+
+/* Soft colour behind everything. Glass needs something to blur. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(40rem 30rem at 8% -5%, #bfe3df 0%, transparent 70%),
+    radial-gradient(36rem 28rem at 95% 10%, #f6e3c5 0%, transparent 70%),
+    var(--color-paper);
 }
 
 @layer components {
   .card {
     @apply rounded-lg border border-line bg-white p-5;
+  }
+  .glass {
+    @apply border border-white/70 bg-white/60 shadow-sm backdrop-blur-xl backdrop-saturate-150;
+  }
+  .tile-link {
+    @apply block rounded-lg border border-line bg-white p-5;
   }
   .btn {
     @apply inline-flex cursor-pointer items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60;
@@ -57,4 +81,128 @@
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* Colour placed right behind a glass card, so the glass effect shows */
+.glow {
+  position: relative;
+}
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -1rem;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 25%, #5fb8b0 0%, transparent 45%),
+    radial-gradient(circle at 85% 75%, #f0b968 0%, transparent 45%);
+  filter: blur(24px);
+}
+
+/* ---- Kinetic type: plays once, then stays still ---- */
+.kinetic-clip {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em; /* room for letters like g and y */
+  margin-bottom: -0.12em;
+}
+.kinetic-word {
+  display: inline-block;
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.kinetic-roll {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
+  overflow: hidden;
+}
+.kinetic-reel {
+  display: block;
+  transform: translateY(-75%);
+  animation: roll 3s cubic-bezier(0.7, 0, 0.2, 1) backwards;
+}
+.kinetic-reel > span {
+  display: block;
+}
+@keyframes rise {
+  from { transform: translateY(110%); }
+}
+@keyframes roll {
+  0%, 15% { transform: translateY(0); }
+  35%, 45% { transform: translateY(-25%); }
+  62%, 72% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+
+/* ---- Micro-interactions: small answers to something you did ---- */
+.btn, .btn-quiet, .btn-small, .tile-link, .field, .lead-card {
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn:active:not(:disabled), .btn-quiet:active:not(:disabled), .btn-small:active {
+  transform: scale(0.96);
+}
+.tile-link:hover, .lead-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-brand);
+  box-shadow: 0 6px 16px rgb(15 92 92 / 0.12);
+}
+.field:hover {
+  border-color: #9fb3b1;
+}
+.nav-link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  padding-block: 0.25rem;
+  transition: background-size 0.2s ease;
+}
+.nav-link:hover, .nav-link:focus-visible {
+  background-size: 100% 2px;
+}
+.bar {
+  transform-origin: left;
+  animation: grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.pop {
+  animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.spinner {
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.2s ease, content-visibility 0.2s allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* ---- People who asked their device for less ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::details-content {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tile-link:hover, .lead-card:hover, .btn:active, .btn-quiet:active, .btn-small:active {
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass {
+    background: #fff;
+    border-color: var(--color-line);
+    backdrop-filter: none;
+  }
+}
+@media print {
+  body::before, .glow::before { display: none; }
 }

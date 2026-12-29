@@ -46,12 +46,14 @@ export function ActionForm({ action, submitLabel, version, resetOnSuccess, quiet
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button className={quiet ? "btn-quiet" : "btn"} disabled={pending}>
+          {pending && <span className="spinner" aria-hidden="true" />}
           {pending ? "Saving…" : submitLabel}
         </button>
         <p
           role={result && !result.ok ? "alert" : "status"}
           className={`whitespace-pre-line text-sm ${result?.ok ? "text-brand" : "text-red-700"}`}
         >
+          {!pending && result?.ok && <span className="pop mr-1 inline-block" aria-hidden="true">✓</span>}
           {!pending && result?.message}
         </p>
         {!pending && result?.conflict && (

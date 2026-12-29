@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
+import { KineticRoll } from "@/components/kinetic";
 import { demoMode } from "@/lib/demo";
 import { missingSettings } from "@/lib/setup-check";
 
@@ -30,8 +31,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
-      <h1 className="text-2xl font-semibold">Student CRM</h1>
+    <main className="mx-auto grid min-h-screen max-w-5xl items-center gap-10 px-6 py-12 lg:grid-cols-2">
+      <div>
+        <p className="font-semibold text-brand">Student CRM</p>
+        <h1 className="mt-3 text-5xl font-semibold tracking-tight sm:text-6xl">
+          Never forget a{" "}
+          <KineticRoll words={["call.", "document.", "deadline.", "student."]} />
+        </h1>
+      </div>
+      <div className="glow">
+      <div className="glass rounded-2xl p-8">
+      <h2 className="text-xl font-semibold">Sign in</h2>
       <p className="mt-2 text-sm text-muted">Staff only. Sign in with your work Google account.</p>
       {message && (
         <p role="alert" className="mt-5 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -55,6 +65,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <button className="btn w-full">Sign in with Google</button>
         </form>
       )}
+      </div>
+      </div>
     </main>
   );
 }
