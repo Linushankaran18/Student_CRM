@@ -44,6 +44,7 @@ export function SafeLink({ href, children }: { href: string; children: ReactNode
 const TONES: Record<string, string> = {
   Active: "bg-brand-soft text-brand-dark", Verified: "bg-brand-soft text-brand-dark",
   Received: "bg-sky-100 text-sky-900", Pending: "bg-amber-100 text-amber-900",
+  Eligible: "bg-brand-soft text-brand-dark", New: "bg-sky-100 text-sky-900",
   "On hold": "bg-amber-100 text-amber-900", Rejected: "bg-red-100 text-red-900",
   "Visa refused": "bg-red-100 text-red-900", Expired: "bg-red-100 text-red-900",
 };

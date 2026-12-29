@@ -32,6 +32,7 @@
   .btn-small {
     @apply inline-flex cursor-pointer list-none items-center rounded-md border border-line bg-white px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft;
   }
+  summary.btn,
   summary.btn-quiet,
   summary.btn-small {
     @apply list-none [&::-webkit-details-marker]:hidden;

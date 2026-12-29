@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LeadList } from "@/components/lead-list";
 import { requireStaff } from "@/lib/guard";
-import { buildDashboard, formatDate, todayInColombo, type FollowUp } from "@/lib/logic";
+import { buildDashboard, formatDate, groupLeads, todayInColombo, type FollowUp } from "@/lib/logic";
 import { getSnapshot } from "@/lib/repo";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -56,25 +57,29 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const staff = await requireStaff();
   const mine = (await searchParams).show === "mine";
   const today = todayInColombo();
-  const board = buildDashboard(await getSnapshot(), today, mine ? staff.email : undefined);
+  const data = await getSnapshot();
+  const board = buildDashboard(data, today, mine ? staff.email : undefined);
+  const contacts = groupLeads(data.leads, today, mine ? staff.email : undefined);
+  const contactsDue = [...contacts.overdue, ...contacts.dueToday];
   const tab = (active: boolean) => (active ? "font-semibold text-ink" : "link");
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Follow-ups for {formatDate(today)}</h1>
+          <h1 className="text-2xl font-semibold">Today, {formatDate(today)}</h1>
           <p className="mt-1 text-sm text-muted">{board.openCount} open applications (active or on hold)</p>
         </div>
-        <nav aria-label="Whose students" className="flex gap-4 text-sm">
+        <nav aria-label="Whose work" className="flex gap-4 text-sm">
           <Link href="/" className={tab(!mine)} aria-current={!mine ? "page" : undefined}>Everyone</Link>
-          <Link href="/?show=mine" className={tab(mine)} aria-current={mine ? "page" : undefined}>My students</Link>
+          <Link href="/?show=mine" className={tab(mine)} aria-current={mine ? "page" : undefined}>Mine</Link>
         </nav>
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <FollowUps title="Overdue" items={board.overdue} empty="Nothing is overdue." late />
-          <FollowUps title="Due today" items={board.dueToday} empty="Nothing is due today." />
+          <LeadList title="Contacts to follow up" leads={contactsDue} empty="No contacts are waiting." late={contacts.overdue.length > 0} />
+          <FollowUps title="Students overdue" items={board.overdue} empty="Nothing is overdue." late />
+          <FollowUps title="Students due today" items={board.dueToday} empty="Nothing is due today." />
           {board.noDate.length > 0 && (
             <FollowUps title="Active with no follow-up date" items={board.noDate} empty="" />
           )}

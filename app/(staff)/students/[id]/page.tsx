@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ApplicationCard } from "@/components/application-card";
+import { History } from "@/components/history";
 import { NewApplicationFields, ownerOptions, StudentFields } from "@/components/student-fields";
 import { Select } from "@/components/ui";
 import { addNoteAction, createApplicationAction, updateStudentAction } from "@/lib/actions";
@@ -20,6 +22,7 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
   if (!student) notFound();
 
   const activities = await getActivities(id);
+  const lead = data.leads.find((l) => l.id === id);
   const today = todayInColombo();
   const applications = data.applications.filter((a) => a.studentId === id);
   const countryOf = new Map(applications.map((a) => [a.id, a.country]));
@@ -33,6 +36,12 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
         {student.email && <> · <a className="link" href={`mailto:${student.email}`}>{student.email}</a></>}
         {" "}· Counsellor: {owner?.name || student.ownerEmail} · Added {formatDateTime(student.createdAt)}
       </p>
+      {lead && (
+        <p className="mt-1 text-sm text-muted">
+          Came from Follow-ups: {lead.source}{lead.referredBy && `, referred by ${lead.referredBy}`}.{" "}
+          <Link href={`/leads/${lead.id}`} className="link">View contact</Link>
+        </p>
+      )}
       {notice === "history" && (
         <p role="alert" className="mt-4 rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-900">
           The student was saved, but the history entry was not. Please add a note.
@@ -77,18 +86,7 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
                 options={applications.map((a) => ({ value: a.id, label: [a.country, a.university].filter(Boolean).join(" · ") }))} />
             </div>
           </ActionForm>
-          <ol className="mt-6 space-y-4 border-l border-line pl-4">
-            {activities.map((activity) => (
-              <li key={activity.id} className="text-sm">
-                <p className="whitespace-pre-wrap break-words">{activity.note}</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {formatDateTime(activity.at)} · {activity.byEmail}
-                  {countryOf.has(activity.applicationId) && ` · ${countryOf.get(activity.applicationId)}`}
-                </p>
-              </li>
-            ))}
-          </ol>
-          {activities.length === 0 && <p className="mt-4 text-sm text-muted">Nothing recorded yet.</p>}
+          <History activities={activities} countryOf={countryOf} />
         </section>
       </div>
     </>

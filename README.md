@@ -51,6 +51,14 @@ Set it to `false` to go back to Google sign-in.
 | `lib/actions.ts` | Every save: check sign-in, validate, call the repo |
 | `app/(staff)/` | The screens |
 
+## Contacts and students
+
+New people go in **Follow-ups** (the `Leads` tab). An open contact must always have a next follow-up
+date, so nobody is forgotten. When their status is Eligible, **Move to Students** creates the student
+and first application. The student keeps the contact's `id`, which links both records and their history.
+
+If your Sheet was set up before this feature, run `npm run setup-sheet` again to add the `Leads` tab.
+
 ## Rules for editing the Sheet by hand
 
 - Do not rename, move or insert columns. The CRM stops with an error if a header is wrong.

@@ -4,13 +4,15 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { cache } from "react";
 import { JWT } from "google-auth-library";
-import { COLUMNS, type Activity, type Row, type Snapshot, type Student, type Tab } from "./constants";
+import {
+  COLUMNS, LEAD_MOVED, type Activity, type Row, type Snapshot, type Student, type Tab,
+} from "./constants";
 import { DEFAULT_CHECKLISTS } from "./default-checklists";
 import { demoMode } from "./demo";
 import { AppError } from "./errors";
-import { describeChanges, planDocuments, todayInColombo } from "./logic";
+import { describeChanges, isSamePerson, planDocuments, todayInColombo } from "./logic";
 import type {
-  ApplicationEdit, DocumentEdit, NewApplicationInput, NewUserInput, StudentInput, UserEdit,
+  ApplicationEdit, DocumentEdit, FollowUpInput, LeadInput, NewApplicationInput, NewLeadInput, NewUserInput, StudentInput, UserEdit,
 } from "./schemas";
 
 // ---------------------------------------------------------------- connection
@@ -235,7 +237,7 @@ export function versionOf(row: object): string {
 // ------------------------------------------------------------------- reading
 
 async function readSnapshot(): Promise<Snapshot> {
-  const tabs = ["Students", "Applications", "Documents", "Checklists", "Users"] as const;
+  const tabs = ["Students", "Applications", "Documents", "Checklists", "Users", "Leads"] as const;
   const raw = await retry(() => readRaw([...tabs]));
   return {
     students: parse("Students", raw[0]),
@@ -243,6 +245,7 @@ async function readSnapshot(): Promise<Snapshot> {
     documents: parse("Documents", raw[2]),
     checklists: parse("Checklists", raw[3]),
     users: parse("Users", raw[4]),
+    leads: parse("Leads", raw[5]),
   };
 }
 
@@ -440,6 +443,100 @@ export function addNote(studentId: string, applicationId: string, note: string, 
       id, studentId, applicationId, note, byEmail: by, at: new Date().toISOString(),
     }]);
     return { id, logged: true, changed: true };
+  });
+}
+
+export function createLead(input: NewLeadInput, by: string): Promise<SaveResult> {
+  return oneAtATime(async () => {
+    const snapshot = await readSnapshot();
+    if (snapshot.students.some((s) => isSamePerson(s, input))) {
+      throw new AppError(`${input.name} is already in Students.`);
+    }
+    if (snapshot.leads.some((l) => isSamePerson(l, input))) {
+      throw new AppError(`${input.name} is already in Follow-ups. Search for them there.`);
+    }
+    assertOwner(snapshot, input.ownerEmail, by);
+    const id = randomUUID();
+    const at = new Date().toISOString();
+    await append("Leads", [{ id, ...input, status: "New", createdAt: at, updatedAt: at }]);
+    const logged = await log(by, `Contact added (${input.source}). Next follow-up: ${input.nextFollowUpDate}`, id);
+    return { id, logged, changed: true };
+  });
+}
+
+function assertNotMoved(lead: Row<"Leads">) {
+  if (lead.status === LEAD_MOVED) throw new AppError("This contact is already a student. Make changes on their profile.");
+}
+
+export function updateLead(id: string, version: string, edit: LeadInput, by: string): Promise<SaveResult> {
+  return oneAtATime(async () => {
+    const snapshot = await readSnapshot();
+    const current = snapshot.leads.find((l) => l.id === id);
+    if (current && current.ownerEmail.trim().toLowerCase() !== edit.ownerEmail) {
+      assertOwner(snapshot, edit.ownerEmail, by);
+    }
+    const saved = await updateRow("Leads", id, version, (row) => {
+      assertNotMoved(row);
+      return stamp(row, edit);
+    });
+    if (!saved) return { id, logged: true, changed: false };
+    const logged = await log(
+      by, `Contact details. ${describeChanges(withoutStamp(saved.before), withoutStamp(saved.after))}`, id,
+    );
+    return { id, logged, changed: true };
+  });
+}
+
+/** Records a conversation and sets the next date in one save. */
+export function logFollowUp(id: string, version: string, input: FollowUpInput, by: string): Promise<SaveResult> {
+  return oneAtATime(async () => {
+    const { note, ...edit } = input;
+    const saved = await updateRow("Leads", id, version, (row) => {
+      assertNotMoved(row);
+      return stamp(row, edit);
+    });
+    const changes = saved && describeChanges(withoutStamp(saved.before), withoutStamp(saved.after));
+    const logged = await log(by, changes ? `${note}\n${changes}` : note, id);
+    return { id, logged, changed: true };
+  });
+}
+
+/**
+ * Turns an eligible contact into a student. The student keeps the contact's id.
+ * That one id links the two records, and brings the whole history along.
+ */
+export function moveLeadToStudents(
+  id: string, version: string, student: StudentInput, first: NewApplicationInput, by: string,
+): Promise<SaveResult> {
+  return oneAtATime(async () => {
+    const snapshot = await readSnapshot();
+    const lead = snapshot.leads.find((l) => l.id === id);
+    if (!lead) throw new AppError("Contact not found.");
+    assertNotMoved(lead);
+    if (versionOf(lead) !== version) {
+      throw new AppError("Someone else changed this contact. Nothing was saved. Reload the page and try again.", true);
+    }
+    if (lead.status !== "Eligible") throw new AppError("Set the status to Eligible before moving this contact.");
+
+    // Each part is skipped if an earlier, interrupted try already saved it.
+    let note = "";
+    let applicationId = snapshot.applications.find((a) => a.studentId === id)?.id ?? "";
+    if (!snapshot.students.some((s) => s.id === id)) {
+      assertEmailFree(snapshot.students, student.email);
+      assertOwner(snapshot, student.ownerEmail, by);
+      if (!applicationId) {
+        const built = buildApplication(id, first, snapshot);
+        await append("Documents", built.documents);
+        await append("Applications", [built.application]);
+        applicationId = built.application.id;
+        note = built.note;
+      }
+      await append("Students", [{ id, ...student, createdAt: new Date().toISOString() }]);
+    }
+    await updateRow("Leads", id, version, (row) =>
+      stamp(row, { status: LEAD_MOVED, nextAction: "", nextFollowUpDate: "" }));
+    const logged = await log(by, `Moved from Follow-ups to Students. ${note}`.trim(), id, applicationId);
+    return { id, logged, changed: true };
   });
 }
 

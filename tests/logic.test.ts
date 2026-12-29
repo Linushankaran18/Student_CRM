@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Application, Snapshot, StudentDocument } from "../lib/constants";
 import { buildDashboard, describeChanges, filterStudents, planDocuments, todayInColombo } from "../lib/logic";
-import { applicationEditSchema, documentEditSchema, noteSchema, studentSchema } from "../lib/schemas";
+import { applicationEditSchema, documentEditSchema, followUpSchema, noteSchema, studentSchema } from "../lib/schemas";
 
 const app = (over: Partial<Application>): Application => ({
   id: "a", studentId: "s", country: "UK", university: "", course: "", intake: "", stage: "Enrolled",
@@ -14,7 +14,7 @@ const doc = (over: Partial<StudentDocument>): StudentDocument => ({
 });
 const data = (applications: Application[], documents: StudentDocument[] = []): Snapshot => ({
   students: [{ id: "s", name: "Nila", email: "n@example.com", phone: "+94 77 123 4567", ownerEmail: "o@example.com", createdAt: "" }],
-  applications, documents, checklists: [], users: [],
+  applications, documents, checklists: [], users: [], leads: [],
 });
 const TODAY = "2027-01-10";
 
@@ -57,6 +57,13 @@ describe("rules", () => {
 });
 
 describe("validation", () => {
+  it("never lets an open contact lose its follow-up date", () => {
+    const f = { note: "Called", nextAction: "x" };
+    expect(followUpSchema.safeParse({ ...f, status: "In contact", nextFollowUpDate: "" }).success).toBe(false);
+    expect(followUpSchema.safeParse({ ...f, status: "Eligible", nextFollowUpDate: "2020-01-01" }).success).toBe(false);
+    expect(followUpSchema.safeParse({ ...f, status: "In contact", nextFollowUpDate: "2099-01-01" }).success).toBe(true);
+    expect(followUpSchema.parse({ ...f, status: "Not interested", nextFollowUpDate: "2099-01-01" }).nextFollowUpDate).toBe("");
+  });
   const base = {
     university: "", course: "", intake: "", stage: "Enrolled", status: "Active", nextAction: "",
     nextActionDate: "", partner: "Direct", partnerRef: "", sharedAt: "",

@@ -11,6 +11,14 @@ export const STAGES = [
 /** Whether it is still moving. Separate from stage, so a refusal keeps its place. */
 export const STATUSES = ["Active", "On hold", "Rejected", "Visa refused", "Withdrawn"] as const;
 export const DOC_STATUSES = ["Pending", "Received", "Rejected", "Verified", "Not needed"] as const;
+/** Someone we are still talking to, before they become a student. */
+export const LEAD_OPEN_STATUSES = ["New", "In contact", "Eligible"] as const;
+export const LEAD_STATUSES = [...LEAD_OPEN_STATUSES, "Not eligible", "Not interested"] as const;
+/** Set by the CRM only, when the contact becomes a student. */
+export const LEAD_MOVED = "Moved to students";
+export const LEAD_SOURCES = [
+  "Known contact", "Referral", "WhatsApp", "Social media", "Walk-in", "Website", "Other",
+] as const;
 export const ROLES = ["admin", "counsellor"] as const;
 
 /** Column order of each tab. This must match the header row in the Sheet. */
@@ -28,6 +36,10 @@ export const COLUMNS = {
   Activities: ["id", "studentId", "applicationId", "note", "byEmail", "at"],
   Checklists: ["country", "docType"],
   Users: ["email", "name", "role", "active"],
+  Leads: [
+    "id", "name", "phone", "email", "source", "referredBy", "country",
+    "ownerEmail", "status", "nextAction", "nextFollowUpDate", "createdAt", "updatedAt",
+  ],
 } as const;
 
 export type Tab = keyof typeof COLUMNS;
@@ -39,6 +51,7 @@ export type StudentDocument = Row<"Documents">;
 export type Activity = Row<"Activities">;
 export type ChecklistItem = Row<"Checklists">;
 export type User = Row<"Users">;
+export type Lead = Row<"Leads">;
 
 export type Snapshot = {
   students: Student[];
@@ -46,4 +59,5 @@ export type Snapshot = {
   documents: StudentDocument[];
   checklists: ChecklistItem[];
   users: User[];
+  leads: Lead[];
 };

@@ -60,6 +60,52 @@ export async function createStudentAction(formData: FormData): Promise<ActionRes
   redirect(`/students/${result.id}${result.logged ? "" : "?notice=history"}`);
 }
 
+export async function createLeadAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(
+    async () => repo.createLead(schemas.newLeadSchema.parse(read(formData)), staff.email),
+    "Contact added. You will be reminded on that date.",
+  );
+}
+
+export async function updateLeadAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.updateLead(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.leadSchema.parse(input), staff.email,
+    );
+  }, "Contact saved.");
+}
+
+export async function logFollowUpAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.logFollowUp(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.followUpSchema.parse(input), staff.email,
+    );
+  }, "Follow-up saved.");
+}
+
+export async function moveLeadAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  let result: repo.SaveResult;
+  try {
+    const input = read(formData);
+    result = await repo.moveLeadToStudents(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.studentSchema.parse(input), schemas.newApplicationSchema.parse(input), staff.email,
+    );
+    revalidatePath("/", "layout");
+  } catch (error) {
+    return explain(error);
+  }
+  redirect(`/students/${result.id}${result.logged ? "" : "?notice=history"}`);
+}
+
 export async function updateStudentAction(formData: FormData): Promise<ActionResult> {
   const staff = await requireStaff();
   return save(async () => {

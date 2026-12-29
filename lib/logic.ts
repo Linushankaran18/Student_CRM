@@ -1,8 +1,8 @@
 // Business rules with no Sheets and no React in them, so they are easy to test
 // and will survive a move to Postgres unchanged.
 import {
-  PARTNERS, STAGES,
-  type Application, type ChecklistItem, type Snapshot, type Student, type StudentDocument,
+  LEAD_OPEN_STATUSES, PARTNERS, STAGES,
+  type Application, type ChecklistItem, type Lead, type Snapshot, type Student, type StudentDocument,
 } from "./constants";
 
 /** Today in Sri Lanka as YYYY-MM-DD. Vercel's clock runs on UTC. */
@@ -66,6 +66,7 @@ export const LABELS: Record<string, string> = {
   partner: "Partner", partnerRef: "Partner reference", sharedAt: "Date shared",
   partnerLink: "Partner link", driveLink: "Drive link", expiryDate: "Expiry date",
   role: "Role", active: "Active", country: "Country", docType: "Document",
+  source: "Source", referredBy: "Referred by", nextFollowUpDate: "Next follow-up", note: "What happened",
 };
 
 /** "Stage: Preparing → Submitted; Intake: empty → Sept 2027". Empty if nothing changed. */
@@ -77,6 +78,29 @@ export function describeChanges(
     .filter((key) => before[key] !== after[key])
     .map((key) => `${LABELS[key] ?? key}: ${before[key] || "empty"} → ${after[key] || "empty"}`)
     .join("; ");
+}
+
+export const isLeadOpen = (lead: Pick<Lead, "status">) =>
+  (LEAD_OPEN_STATUSES as readonly string[]).includes(lead.status);
+
+/** Open contacts by urgency, earliest first. A missing date counts as overdue so it is seen. */
+export function groupLeads(leads: Lead[], today: string, ownerEmail?: string) {
+  const open = leads
+    .filter((l) => isLeadOpen(l) && (!ownerEmail || same(l.ownerEmail, ownerEmail)))
+    .sort((a, b) => a.nextFollowUpDate.localeCompare(b.nextFollowUpDate));
+  return {
+    overdue: open.filter((l) => !isIsoDate(l.nextFollowUpDate) || l.nextFollowUpDate < today),
+    dueToday: open.filter((l) => l.nextFollowUpDate === today),
+    upcoming: open.filter((l) => isIsoDate(l.nextFollowUpDate) && l.nextFollowUpDate > today),
+  };
+}
+
+/** Same name and same phone. Phone alone is not enough: families share numbers. */
+export function isSamePerson(
+  a: { name: string; phone: string }, b: { name: string; phone: string },
+): boolean {
+  const digits = (phone: string) => phone.replace(/\D/g, "").slice(-9); // ignores +94 or 0
+  return same(a.name, b.name) && digits(a.phone) === digits(b.phone);
 }
 
 export type FollowUp = { app: Application; student: Student };

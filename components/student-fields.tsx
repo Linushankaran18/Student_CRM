@@ -1,5 +1,5 @@
-import type { Application, Student, User } from "@/lib/constants";
-import { COUNTRIES, PARTNERS, STAGES, STATUSES } from "@/lib/constants";
+import type { Application, Lead, Student, User } from "@/lib/constants";
+import { COUNTRIES, LEAD_SOURCES, PARTNERS, STAGES, STATUSES } from "@/lib/constants";
 import { isIsoDate } from "@/lib/logic";
 import type { StaffUser } from "@/lib/staff";
 import { Field, Select } from "./ui";
@@ -14,7 +14,7 @@ export function ownerOptions(users: User[], staff?: StaffUser) {
 }
 
 export function StudentFields({ student, owners, defaultOwner }: {
-  student?: Student; owners: { value: string; label: string }[]; defaultOwner?: string;
+  student?: Pick<Student, "name" | "phone" | "email" | "ownerEmail">; owners: { value: string; label: string }[]; defaultOwner?: string;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -27,10 +27,20 @@ export function StudentFields({ student, owners, defaultOwner }: {
   );
 }
 
-export function NewApplicationFields() {
+export function LeadFields({ lead }: { lead?: Lead }) {
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <Select label="Came from" name="source" required options={LEAD_SOURCES} defaultValue={lead?.source || "Known contact"} />
+      <Field label="Referred by" hint="optional" name="referredBy" maxLength={120} defaultValue={lead?.referredBy} />
+      <Select label="Country of interest" name="country" options={COUNTRIES} placeholder="Not sure yet" defaultValue={lead?.country} />
+    </div>
+  );
+}
+
+export function NewApplicationFields({ country }: { country?: string }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Select label="Country" name="country" required options={COUNTRIES} />
+      <Select label="Country" name="country" required options={COUNTRIES} defaultValue={country} />
       <Select label="Partner" name="partner" required options={PARTNERS} defaultValue="Direct" />
       <Field label="University" hint="if known" name="university" maxLength={200} />
       <Field label="Course" hint="if known" name="course" maxLength={200} />

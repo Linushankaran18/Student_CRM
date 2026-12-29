@@ -193,3 +193,41 @@ describe("structure, checklists and staff", () => {
     expect(await repo.setupSheet(["boss@example.com"])).toEqual([]);
   });
 });
+
+describe("follow-ups", () => {
+  const contact = {
+    ...student, email: "", source: "Known contact" as const, referredBy: "Uncle", country: "UK" as const,
+    nextAction: "Call", nextFollowUpDate: "2099-01-01",
+  };
+  const lead = async () => (await repo.getSnapshot()).leads[0];
+  const eligible = async () => {
+    const { id } = await repo.createLead(contact, BY);
+    await repo.logFollowUp(id, (await lead()).updatedAt, { note: "Good results", status: "Eligible", nextAction: "", nextFollowUpDate: "2099-01-02" }, BY);
+    return lead();
+  };
+  it("moves an eligible contact, keeping the id, link and history", async () => {
+    const l = await eligible();
+    await repo.moveLeadToStudents(l.id, l.updatedAt, student, uk, BY);
+    const data = await repo.getSnapshot();
+    expect(data.students[0].id).toBe(l.id);
+    expect(data.applications).toMatchObject([{ studentId: l.id, country: "UK" }]);
+    expect(data.leads[0]).toMatchObject({ status: "Moved to students", nextFollowUpDate: "" });
+    expect((await repo.getActivities(l.id)).some((a) => a.note.startsWith("Good results"))).toBe(true);
+    await expect(repo.moveLeadToStudents(l.id, data.leads[0].updatedAt, student, uk, BY)).rejects.toThrow(/already a student/);
+  });
+  it("refuses a contact who is not eligible, and duplicates written differently", async () => {
+    const { id } = await repo.createLead(contact, BY);
+    await expect(repo.moveLeadToStudents(id, (await lead()).updatedAt, student, uk, BY)).rejects.toThrow(/Eligible/);
+    await expect(repo.createLead({ ...contact, name: "test student", phone: "0770000000" }, BY)).rejects.toThrow(/already in Follow-ups/);
+  });
+  it.each([1, 2, 3])("can be finished after failing part way (save %i)", async (failAt) => {
+    const l = await eligible();
+    let saves = 0;
+    sheet.intercept = (kind) => (kind !== "read" && ++saves === failAt + 1 ? 400 : undefined);
+    await expect(repo.moveLeadToStudents(l.id, l.updatedAt, student, uk, BY)).rejects.toThrow();
+    sheet.intercept = () => undefined;
+    await repo.moveLeadToStudents(l.id, l.updatedAt, student, uk, BY);
+    const data = await repo.getSnapshot();
+    expect([data.students.length, data.applications.length, data.leads[0].status]).toEqual([1, 1, "Moved to students"]);
+  });
+});

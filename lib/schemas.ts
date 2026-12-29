@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { COUNTRIES, DOC_STATUSES, PARTNERS, ROLES, STAGES, STATUSES } from "./constants";
+import {
+  COUNTRIES, DOC_STATUSES, LEAD_SOURCES, LEAD_STATUSES, PARTNERS, ROLES, STAGES, STATUSES,
+} from "./constants";
+import { isLeadOpen, todayInColombo } from "./logic";
 
 // Sri Lankan passports are a letter or two followed by seven digits. This is a
 // safety net for free-text boxes, not a guarantee.
@@ -82,6 +85,39 @@ export const userEditSchema = z.object({
   active: z.enum(["TRUE", "FALSE"]),
 });
 
+export const leadSchema = studentSchema.extend({
+  source: z.enum(LEAD_SOURCES, "Choose where they came from"),
+  referredBy: freeText(120),
+  country: z.union([z.literal(""), z.enum(COUNTRIES)]),
+});
+const followUpDate = z.iso
+  .date("Choose a date, so this contact is not forgotten")
+  .refine((date) => date >= todayInColombo(), "Choose today or a later date");
+export const newLeadSchema = leadSchema.extend({
+  nextAction: freeText(300),
+  nextFollowUpDate: followUpDate,
+});
+/** An open contact must always have a next date. A closed one has none. */
+export const followUpSchema = z
+  .object({
+    note: noteSchema,
+    status: z.enum(LEAD_STATUSES, "Choose a status"),
+    nextAction: freeText(300),
+    nextFollowUpDate: z.string(),
+  })
+  .transform((value, context) => {
+    if (!isLeadOpen(value)) return { ...value, nextAction: "", nextFollowUpDate: "" };
+    const date = followUpDate.safeParse(value.nextFollowUpDate);
+    if (!date.success) {
+      context.addIssue({ code: "custom", path: ["nextFollowUpDate"], message: date.error.issues[0].message });
+      return z.NEVER;
+    }
+    return value;
+  });
+
+export type LeadInput = z.infer<typeof leadSchema>;
+export type NewLeadInput = z.infer<typeof newLeadSchema>;
+export type FollowUpInput = z.infer<typeof followUpSchema>;
 export type StudentInput = z.infer<typeof studentSchema>;
 export type NewApplicationInput = z.infer<typeof newApplicationSchema>;
 export type ApplicationEdit = z.infer<typeof applicationEditSchema>;

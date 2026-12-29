@@ -1,4 +1,5 @@
 import "server-only";
+import { COLUMNS } from "./constants";
 import { DEFAULT_CHECKLISTS } from "./default-checklists";
 import { DEMO_USER } from "./demo";
 import { FakeSheets } from "./fake-sheets";
@@ -38,10 +39,21 @@ function sampleSheet(): FakeSheets {
   document("d4", "s1", "a2", "English test result", "Rejected");
   document("d5", "s2", "a3", "Financial evidence", "Pending");
   document("d6", "s3", "a4", "Academic certificates", "Received");
+  add("Leads",
+    ["l1", "Sample Contact D", "+94 77 000 0004", "", "Known contact", "Sample Uncle", "UK", DEMO_USER.email, "In contact", "Ask about English test", day(-1), at, at],
+    ["l2", "Sample Contact E", "+94 77 000 0005", "", "WhatsApp", "", "", DEMO_USER.email, "New", "First call", day(3), at, at],
+    ["l3", "Sample Contact F", "+94 77 000 0006", "", "Referral", "Sample Student A", "Canada", DEMO_USER.email, "Eligible", "Move to Students", day(0), at, at]);
   add("Activities", ["n1", "s1", "a1", "Sample note: first meeting went well.", DEMO_USER.email, at]);
   return sheet;
 }
 
 // Kept on globalThis so changes survive while the dev server reloads code.
 const store = globalThis as typeof globalThis & { crmDemoSheet?: FakeSheets };
-export const demoFetch: typeof fetch = (input, init) => (store.crmDemoSheet ??= sampleSheet()).fetch(input, init);
+export const demoFetch: typeof fetch = (input, init) => {
+  const sheet = (store.crmDemoSheet ??= sampleSheet());
+  // A server started before a tab existed gains it here, without losing its other data.
+  if (Object.keys(COLUMNS).some((tab) => !sheet.tabs.has(tab))) {
+    for (const [tab, rows] of sampleSheet().tabs) if (!sheet.tabs.has(tab)) sheet.tabs.set(tab, rows);
+  }
+  return sheet.fetch(input, init);
+};
