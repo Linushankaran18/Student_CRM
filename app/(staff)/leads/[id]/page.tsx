@@ -2,20 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { FeedbackFields } from "@/components/feedback-fields";
 import { History } from "@/components/history";
 import { LeadFields, NewApplicationFields, ownerOptions, StudentFields } from "@/components/student-fields";
-import { Badge, Field, Select } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { logFollowUpAction, moveLeadAction, updateLeadAction } from "@/lib/actions";
-import { LEAD_MOVED, LEAD_STATUSES } from "@/lib/constants";
+import { LEAD_MOVED } from "@/lib/constants";
 import { requireStaff } from "@/lib/guard";
 import { formatDate, isLeadOpen, todayInColombo } from "@/lib/logic";
 import { getActivities, getSnapshot, versionOf } from "@/lib/repo";
 
 export const metadata: Metadata = { title: "Follow-up" };
 
-export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
+export default async function LeadPage({ params, searchParams }: PageProps<"/leads/[id]">) {
   await requireStaff();
   const { id } = await params;
+  const { move } = await searchParams;
   const data = await getSnapshot();
   const lead = data.leads.find((l) => l.id === id);
   if (!lead) notFound();
@@ -57,7 +59,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
                 </p>
               )}
               {lead.status === "Eligible" && (
-                <details className="card">
+                <details className="card" open={move === "1"}>
                   <summary className="btn">Move to Students</summary>
                   <p className="mt-3 text-sm text-muted">
                     Check the details and add the first application. The history comes along.
@@ -71,19 +73,10 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
                 </details>
               )}
               <section className="card">
-                <h2 className="font-semibold">Record a follow-up</h2>
-                <ActionForm action={logFollowUpAction} version={version} submitLabel="Save follow-up" className="mt-3">
+                <h2 className="font-semibold">Add feedback</h2>
+                <ActionForm action={logFollowUpAction} version={version} submitLabel="Save feedback" className="mt-3">
                   <input type="hidden" name="id" value={id} />
-                  <label className="label">
-                    What happened?
-                    <textarea name="note" required maxLength={2000} rows={3} className="field" />
-                  </label>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <Select label="Status" name="status" required options={LEAD_STATUSES} defaultValue={lead.status === "New" ? "In contact" : lead.status} />
-                    <Field label="Next follow-up" hint="needed unless finished" name="nextFollowUpDate" type="date" min={today}
-                      defaultValue={lead.nextFollowUpDate > today ? lead.nextFollowUpDate : ""} />
-                    <div className="sm:col-span-2"><Field label="What to do next" name="nextAction" maxLength={300} /></div>
-                  </div>
+                  <FeedbackFields status={lead.status} nextFollowUpDate={lead.nextFollowUpDate} today={today} />
                 </ActionForm>
                 {lead.status !== "Eligible" && (
                   <p className="mt-4 text-sm text-muted">Set the status to Eligible to move this contact to Students.</p>

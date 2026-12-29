@@ -53,6 +53,9 @@ Set it to `false` to go back to Google sign-in.
 
 ## Contacts and students
 
+On **Follow-ups**, use **Add feedback** after each call. The board only changes the status; it never
+changes the follow-up date.
+
 New people go in **Follow-ups** (the `Leads` tab). An open contact must always have a next follow-up
 date, so nobody is forgotten. When their status is Eligible, **Move to Students** creates the student
 and first application. The student keeps the contact's `id`, which links both records and their history.

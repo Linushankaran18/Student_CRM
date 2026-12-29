@@ -10,16 +10,18 @@ type Props = {
   /** Empty the form after a successful save. For "add another" forms. */
   resetOnSuccess?: boolean;
   quiet?: boolean;
+  onSuccess?: (message: string) => void;
   className?: string;
   children: ReactNode;
 };
 
-export function ActionForm({ action, submitLabel, version, resetOnSuccess, quiet, className, children }: Props) {
+export function ActionForm({ action, submitLabel, version, resetOnSuccess, quiet, onSuccess, className, children }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [result, submit, pending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => {
       const next = await action(formData);
       if (next?.ok && resetOnSuccess) form.current?.reset();
+      if (next?.ok) onSuccess?.(next.message);
       return next;
     },
     null,

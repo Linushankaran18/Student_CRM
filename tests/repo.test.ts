@@ -230,4 +230,17 @@ describe("follow-ups", () => {
     const data = await repo.getSnapshot();
     expect([data.students.length, data.applications.length, data.leads[0].status]).toEqual([1, 1, "Moved to students"]);
   });
+  it("changes status from the board without touching the date, and refuses a stale card", async () => {
+    const { id } = await repo.createLead(contact, BY);
+    const version = (await lead()).updatedAt;
+    sheet.tabs.get("Leads")![1][12] = "2020-01-01T00:00:00.000Z";
+    await expect(repo.setLeadStatus(id, version, "Eligible", BY)).rejects.toMatchObject({ conflict: true });
+    await repo.setLeadStatus(id, "2020-01-01T00:00:00.000Z", "Eligible", BY);
+    expect(await lead()).toMatchObject({ status: "Eligible", nextFollowUpDate: "2099-01-01" });
+  });
+  it("finds the latest feedback, not automatic entries", async () => {
+    const l = await eligible();
+    await repo.setLeadStatus(l.id, l.updatedAt, "In contact", BY);
+    expect((await repo.getLatestFeedback()).get(l.id)).toBe("Good results");
+  });
 });

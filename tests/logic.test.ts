@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Application, Snapshot, StudentDocument } from "../lib/constants";
-import { buildDashboard, describeChanges, filterStudents, planDocuments, todayInColombo } from "../lib/logic";
+import { addDays, buildDashboard, filterLeads, describeChanges, filterStudents, planDocuments, todayInColombo, whatsappNumber } from "../lib/logic";
 import { applicationEditSchema, documentEditSchema, followUpSchema, noteSchema, studentSchema } from "../lib/schemas";
 
 const app = (over: Partial<Application>): Application => ({
@@ -53,6 +53,19 @@ describe("rules", () => {
   });
   it("describes changes in words", () => {
     expect(describeChanges({ stage: "Enrolled", course: "x" }, { stage: "Submitted", course: "x" })).toBe("Stage: Enrolled → Submitted");
+  });
+});
+
+describe("contacts", () => {
+  it.each([["077 123 4567", "94771234567"], ["+94 77 123 4567", "94771234567"], ["771234567", "94771234567"], ["+44 7700 900123", "447700900123"], ["12345", ""]])(
+    "turns %s into a WhatsApp number", (phone, expected) => expect(whatsappNumber(phone)).toBe(expected));
+  it("adds days across a year end", () => expect(addDays("2026-12-31", 1)).toBe("2027-01-01"));
+  it("filters by text, phone style and status", () => {
+    const l = { name: "Nila", phone: "+94 77 123 4567", email: "", referredBy: "Uncle", status: "New", source: "Referral", country: "UK", ownerEmail: "o@example.com" };
+    const none = { q: "", status: "", source: "", country: "", owner: "" };
+    expect(filterLeads([l], { ...none, q: "0771234" })).toHaveLength(1);
+    expect(filterLeads([l], { ...none, q: "uncle", status: "New" })).toHaveLength(1);
+    expect(filterLeads([l], { ...none, status: "Eligible" })).toHaveLength(0);
   });
 });
 

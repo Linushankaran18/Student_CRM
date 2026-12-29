@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  COUNTRIES, DOC_STATUSES, LEAD_SOURCES, LEAD_STATUSES, PARTNERS, ROLES, STAGES, STATUSES,
+  COUNTRIES, DOC_STATUSES, LEAD_OPEN_STATUSES, LEAD_SOURCES, LEAD_STATUSES, PARTNERS, ROLES, STAGES, STATUSES,
 } from "./constants";
 import { isLeadOpen, todayInColombo } from "./logic";
 
@@ -97,6 +97,8 @@ export const newLeadSchema = leadSchema.extend({
   nextAction: freeText(300),
   nextFollowUpDate: followUpDate,
 });
+/** For the board. Closing a contact needs feedback, so only open statuses are allowed. */
+export const leadStatusSchema = z.enum(LEAD_OPEN_STATUSES, "Choose a status");
 /** An open contact must always have a next date. A closed one has none. */
 export const followUpSchema = z
   .object({

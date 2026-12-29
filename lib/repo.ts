@@ -10,7 +10,7 @@ import {
 import { DEFAULT_CHECKLISTS } from "./default-checklists";
 import { demoMode } from "./demo";
 import { AppError } from "./errors";
-import { describeChanges, isSamePerson, planDocuments, todayInColombo } from "./logic";
+import { describeChanges, isIsoDate, isSamePerson, planDocuments, todayInColombo } from "./logic";
 import type {
   ApplicationEdit, DocumentEdit, FollowUpInput, LeadInput, NewApplicationInput, NewLeadInput, NewUserInput, StudentInput, UserEdit,
 } from "./schemas";
@@ -251,6 +251,23 @@ async function readSnapshot(): Promise<Snapshot> {
 
 /** Everything except history, in one request, shared by all parts of one page load. */
 export const getSnapshot = cache(readSnapshot);
+
+const AUTOMATIC_NOTE = /^(Contact added \(|Contact details\. |Status: )/;
+
+// logFollowUp adds the changed fields as a last line. The history shows it; a summary should not.
+const CHANGES_LINE = /\n(Status|Next action|Next follow-up): [^\n]*$/;
+
+/** The last thing staff wrote about each contact, keyed by contact id. */
+export async function getLatestFeedback(): Promise<Map<string, string>> {
+  const [raw] = await retry(() => readRaw(["Activities"]));
+  const latest = new Map<string, Activity>();
+  for (const activity of parse("Activities", raw)) {
+    if (AUTOMATIC_NOTE.test(activity.note)) continue;
+    const current = latest.get(activity.studentId);
+    if (!current || activity.at > current.at) latest.set(activity.studentId, activity);
+  }
+  return new Map([...latest].map(([id, activity]) => [id, activity.note.replace(CHANGES_LINE, "")]));
+}
 
 /** Newest first. */
 export async function getActivities(studentId: string): Promise<Activity[]> {
@@ -493,10 +510,27 @@ export function logFollowUp(id: string, version: string, input: FollowUpInput, b
     const { note, ...edit } = input;
     const saved = await updateRow("Leads", id, version, (row) => {
       assertNotMoved(row);
-      return stamp(row, edit);
+      // Always a new updatedAt: talking to someone counts, even if nothing else changed.
+      return { ...row, ...edit, updatedAt: new Date().toISOString() };
     });
     const changes = saved && describeChanges(withoutStamp(saved.before), withoutStamp(saved.after));
     const logged = await log(by, changes ? `${note}\n${changes}` : note, id);
+    return { id, logged, changed: true };
+  });
+}
+
+/** Moves a card on the board. The follow-up date stays, so an overdue contact stays overdue. */
+export function setLeadStatus(id: string, version: string, status: string, by: string): Promise<SaveResult> {
+  return oneAtATime(async () => {
+    const saved = await updateRow("Leads", id, version, (row) => {
+      assertNotMoved(row);
+      if (!isIsoDate(row.nextFollowUpDate)) {
+        throw new AppError("This contact has no follow-up date. Add feedback and choose one.");
+      }
+      return stamp(row, { status });
+    });
+    if (!saved) return { id, logged: true, changed: false };
+    const logged = await log(by, describeChanges(withoutStamp(saved.before), withoutStamp(saved.after)), id);
     return { id, logged, changed: true };
   });
 }

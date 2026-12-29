@@ -66,7 +66,7 @@ export const LABELS: Record<string, string> = {
   partner: "Partner", partnerRef: "Partner reference", sharedAt: "Date shared",
   partnerLink: "Partner link", driveLink: "Drive link", expiryDate: "Expiry date",
   role: "Role", active: "Active", country: "Country", docType: "Document",
-  source: "Source", referredBy: "Referred by", nextFollowUpDate: "Next follow-up", note: "What happened",
+  source: "Source", referredBy: "Referred by", nextFollowUpDate: "Next follow-up", note: "Feedback",
 };
 
 /** "Stage: Preparing → Submitted; Intake: empty → Sept 2027". Empty if nothing changed. */
@@ -84,7 +84,9 @@ export const isLeadOpen = (lead: Pick<Lead, "status">) =>
   (LEAD_OPEN_STATUSES as readonly string[]).includes(lead.status);
 
 /** Open contacts by urgency, earliest first. A missing date counts as overdue so it is seen. */
-export function groupLeads(leads: Lead[], today: string, ownerEmail?: string) {
+export function groupLeads<L extends Pick<Lead, "status" | "ownerEmail" | "nextFollowUpDate">>(
+  leads: L[], today: string, ownerEmail?: string,
+) {
   const open = leads
     .filter((l) => isLeadOpen(l) && (!ownerEmail || same(l.ownerEmail, ownerEmail)))
     .sort((a, b) => a.nextFollowUpDate.localeCompare(b.nextFollowUpDate));
@@ -93,6 +95,34 @@ export function groupLeads(leads: Lead[], today: string, ownerEmail?: string) {
     dueToday: open.filter((l) => l.nextFollowUpDate === today),
     upcoming: open.filter((l) => isIsoDate(l.nextFollowUpDate) && l.nextFollowUpDate > today),
   };
+}
+
+export function addDays(date: string, days: number): string {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+}
+
+/** Number for a wa.me link: country code, digits only. Local numbers become Sri Lankan. */
+export function whatsappNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
+  if (/^0\d{9}$/.test(digits)) return `94${digits.slice(1)}`;
+  if (/^[1-9]\d{8}$/.test(digits) && !phone.trim().startsWith("+")) return `94${digits}`;
+  return /^[1-9]\d{9,14}$/.test(digits) ? digits : "";
+}
+
+export type LeadFilters = { q: string; status: string; source: string; country: string; owner: string };
+
+export function filterLeads<L extends Pick<Lead, "name" | "phone" | "email" | "referredBy" | "status" | "source" | "country" | "ownerEmail">>(
+  leads: L[], f: LeadFilters,
+): L[] {
+  const q = f.q.trim().toLowerCase();
+  const digits = /^[\d\s()+-]+$/.test(q) ? q.replace(/\D/g, "").replace(/^(0|94)/, "") : "";
+  return leads.filter((l) =>
+    (!f.status || l.status === f.status) && (!f.source || l.source === f.source) &&
+    (!f.country || l.country === f.country) && (!f.owner || same(l.ownerEmail, f.owner)) &&
+    (!q || [l.name, l.phone, l.email, l.referredBy].some((v) => v.toLowerCase().includes(q)) ||
+      (digits.length >= 3 && l.phone.replace(/\D/g, "").includes(digits))));
 }
 
 /** Same name and same phone. Phone alone is not enough: families share numbers. */

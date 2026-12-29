@@ -87,7 +87,18 @@ export async function logFollowUpAction(formData: FormData): Promise<ActionResul
       schemas.id.parse(input.id), schemas.version.parse(input.version),
       schemas.followUpSchema.parse(input), staff.email,
     );
-  }, "Follow-up saved.");
+  }, "Feedback saved.");
+}
+
+export async function setLeadStatusAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.setLeadStatus(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.leadStatusSchema.parse(input.status), staff.email,
+    );
+  }, "Status changed.");
 }
 
 export async function moveLeadAction(formData: FormData): Promise<ActionResult> {
