@@ -102,3 +102,24 @@ export async function addNoteAction(formData: FormData): Promise<ActionResult> {
     );
   }, "Note added.");
 }
+
+export async function updateDocumentAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.updateDocument(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.documentEditSchema.parse(input), staff.email,
+    );
+  }, "Document saved.");
+}
+
+export async function addDocumentAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.addDocument(
+      schemas.id.parse(input.applicationId), schemas.docTypeSchema.parse(input.docType), staff.email,
+    );
+  }, "Document added.");
+}

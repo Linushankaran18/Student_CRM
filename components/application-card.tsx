@@ -1,12 +1,16 @@
-import type { Application } from "@/lib/constants";
+import Link from "next/link";
+import type { Application, StudentDocument } from "@/lib/constants";
 import { updateApplicationAction } from "@/lib/actions";
 import { formatDate, isIsoDate, isOpen } from "@/lib/logic";
 import { versionOf } from "@/lib/repo";
 import { ActionForm } from "./action-form";
+import { DocumentList } from "./document-list";
 import { ApplicationFields } from "./student-fields";
 import { Badge, Progress, SafeLink } from "./ui";
 
-export function ApplicationCard({ app, today }: { app: Application; today: string }) {
+export function ApplicationCard({ app, documents, today }: {
+  app: Application; documents: StudentDocument[]; today: string;
+}) {
   const overdue = isOpen(app) && isIsoDate(app.nextActionDate) && app.nextActionDate < today;
   return (
     <section id={app.id} className="card scroll-mt-4">
@@ -46,6 +50,10 @@ export function ApplicationCard({ app, today }: { app: Application; today: strin
           <ApplicationFields app={app} />
         </ActionForm>
       </details>
+      <DocumentList applicationId={app.id} documents={documents} today={today} />
+      <p className="mt-4 text-sm">
+        <Link href={`/applications/${app.id}/share`} className="link">Open share pack</Link>
+      </p>
     </section>
   );
 }

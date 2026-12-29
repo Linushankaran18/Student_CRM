@@ -50,7 +50,10 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
         <div className="space-y-5">
           <h2 className="text-lg font-semibold">Applications ({applications.length})</h2>
           {applications.length === 0 && <p className="text-sm text-muted">No applications yet. Add one below.</p>}
-          {applications.map((app) => <ApplicationCard key={app.id} app={app} today={today} />)}
+          {applications.map((app) => (
+            <ApplicationCard key={app.id} app={app} today={today}
+              documents={data.documents.filter((d) => d.applicationId === app.id)} />
+          ))}
           <details className="card">
             <summary className="link cursor-pointer text-sm">Add another application</summary>
             <p className="mt-3 text-sm text-muted">Files already received or verified for this student are reused.</p>
