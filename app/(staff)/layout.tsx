@@ -19,7 +19,9 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold text-brand">Student CRM</Link>
           <nav className="flex flex-wrap gap-x-5 text-sm">
             <Link href="/" className="hover:text-brand">Dashboard</Link>
+            <Link href="/students" className="hover:text-brand">Students</Link>
             <Link href="/students/new" className="hover:text-brand">Add student</Link>
+            {staff.role === "admin" && <Link href="/settings" className="hover:text-brand">Settings</Link>}
           </nav>
           <form action={signOutNow} className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-muted sm:inline">{staff.email}</span>

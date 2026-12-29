@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "./action-result";
 import { AppError } from "./errors";
-import { requireStaff } from "./guard";
+import { requireAdmin, requireStaff } from "./guard";
 import { LABELS } from "./logic";
 import * as repo from "./repo";
 import * as schemas from "./schemas";
@@ -122,4 +122,44 @@ export async function addDocumentAction(formData: FormData): Promise<ActionResul
       schemas.id.parse(input.applicationId), schemas.docTypeSchema.parse(input.docType), staff.email,
     );
   }, "Document added.");
+}
+
+// ------------------------------------------------------------- admin only
+
+export async function addChecklistItemAction(formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  return save(async () => {
+    const { country, docType } = schemas.checklistSchema.parse(read(formData));
+    return repo.addChecklistItem(country, docType, admin.email);
+  }, "Added.");
+}
+
+export async function removeChecklistItemAction(formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  return save(async () => {
+    // Loose on purpose, so an odd value typed into the Sheet can still be removed.
+    const { country, docType } = z
+      .object({ country: z.string().max(200), docType: z.string().max(500) })
+      .parse(read(formData));
+    return repo.removeChecklistItem(country, docType, admin.email);
+  }, "Removed.");
+}
+
+export async function addUserAction(formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  return save(
+    async () => repo.addUser(schemas.newUserSchema.parse(read(formData)), admin.email),
+    "Staff member added.",
+  );
+}
+
+export async function updateUserAction(formData: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  return save(async () => {
+    const input = read(formData);
+    return repo.updateUser(
+      z.string().min(3).max(254).parse(input.id).trim().toLowerCase(), schemas.version.parse(input.version),
+      schemas.userEditSchema.parse(input), admin.email,
+    );
+  }, "Staff member saved.");
 }
