@@ -59,13 +59,13 @@ export function planDocuments(
   return planned;
 }
 
-const LABELS: Record<string, string> = {
+export const LABELS: Record<string, string> = {
   name: "Name", email: "Email", phone: "Phone", ownerEmail: "Counsellor",
   university: "University", course: "Course", intake: "Intake", stage: "Stage",
   status: "Status", nextAction: "Next action", nextActionDate: "Next action date",
   partner: "Partner", partnerRef: "Partner reference", sharedAt: "Date shared",
   partnerLink: "Partner link", driveLink: "Drive link", expiryDate: "Expiry date",
-  role: "Role", active: "Active",
+  role: "Role", active: "Active", country: "Country", docType: "Document",
 };
 
 /** "Stage: Preparing → Submitted; Intake: empty → Sept 2027". Empty if nothing changed. */
@@ -159,4 +159,18 @@ export function filterStudents(data: Snapshot, filters: StudentFilters) {
       ].some((value) => value.toLowerCase().includes(q));
     })
     .sort((a, b) => a.student.name.localeCompare(b.student.name));
+}
+
+/** "2027-01-05" → "5 Jan 2027". Anything unexpected is shown exactly as typed. */
+export function formatDate(value: string): string {
+  if (!isIsoDate(value)) return value;
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
+export function formatDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo" }).format(date);
 }

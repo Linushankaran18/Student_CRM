@@ -1,0 +1,104 @@
+"use server";
+// Each function here can be called by anyone who can reach the site, not only
+// through our forms. So each one checks sign-in first, then validates its input.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { ActionResult } from "./action-result";
+import { AppError } from "./errors";
+import { requireStaff } from "./guard";
+import { LABELS } from "./logic";
+import * as repo from "./repo";
+import * as schemas from "./schemas";
+
+const read = (formData: FormData) => Object.fromEntries(formData);
+
+/** Runs a save and turns any problem into a message the form can show. */
+async function save(work: () => Promise<repo.SaveResult>, success: string): Promise<ActionResult> {
+  try {
+    const result = await work();
+    revalidatePath("/", "layout");
+    if (!result.changed) return { ok: true, message: "Nothing to change." };
+    if (!result.logged) return { ok: true, message: `${success} The history entry could not be written, so please add a note.` };
+    return { ok: true, message: success };
+  } catch (error) {
+    return explain(error);
+  }
+}
+
+function explain(error: unknown): ActionResult {
+  if (error instanceof z.ZodError) {
+    const lines = error.issues.map((issue) => {
+      const label = LABELS[String(issue.path[0] ?? "")];
+      return label ? `${label}: ${issue.message}` : issue.message;
+    });
+    return { ok: false, message: [...new Set(lines)].join("\n") };
+  }
+  if (error instanceof AppError) return { ok: false, message: error.message, conflict: error.conflict };
+  console.error(error);
+  return { ok: false, message: "Something went wrong. Reload the page to check what was saved before trying again." };
+}
+
+export async function createStudentAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  let result: repo.SaveResult;
+  try {
+    const input = read(formData);
+    // Check both halves together, so staff see every mistake at once.
+    const { student, application } = z
+      .object({ ...schemas.studentSchema.shape, ...schemas.newApplicationSchema.shape })
+      .transform((all) => ({
+        student: schemas.studentSchema.parse(all),
+        application: schemas.newApplicationSchema.parse(all),
+      }))
+      .parse(input);
+    result = await repo.createStudent(student, application, staff.email);
+    revalidatePath("/", "layout");
+  } catch (error) {
+    return explain(error);
+  }
+  redirect(`/students/${result.id}${result.logged ? "" : "?notice=history"}`);
+}
+
+export async function updateStudentAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.updateStudent(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.studentSchema.parse(input), staff.email,
+    );
+  }, "Details saved.");
+}
+
+export async function createApplicationAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.createApplication(
+      schemas.id.parse(input.studentId), schemas.newApplicationSchema.parse(input), staff.email,
+    );
+  }, "Application added.");
+}
+
+export async function updateApplicationAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.updateApplication(
+      schemas.id.parse(input.id), schemas.version.parse(input.version),
+      schemas.applicationEditSchema.parse(input), staff.email,
+    );
+  }, "Application saved.");
+}
+
+export async function addNoteAction(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  return save(async () => {
+    const input = read(formData);
+    return repo.addNote(
+      schemas.id.parse(input.studentId), z.string().max(100).parse(input.applicationId ?? ""),
+      schemas.noteSchema.parse(input.note), staff.email,
+    );
+  }, "Note added.");
+}
