@@ -28,7 +28,7 @@ export function DocumentList({ applicationId, documents, today }: {
               <Badge>{doc.status}</Badge>
             </div>
             <details className="mt-1">
-              <summary className="link cursor-pointer text-xs" aria-label={`Update ${doc.docType}`}>Update</summary>
+              <summary className="btn-small" aria-label={`Edit ${doc.docType}`}>Edit</summary>
               <ActionForm action={updateDocumentAction} version={versionOf(doc)} submitLabel="Save document" quiet className="mt-3 rounded-md bg-paper p-4">
                 <input type="hidden" name="id" value={doc.id} />
                 <div className="grid gap-4 sm:grid-cols-2">

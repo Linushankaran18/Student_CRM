@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Student" };
 export default async function StudentPage({ params, searchParams }: PageProps<"/students/[id]">) {
   await requireStaff();
   const { id } = await params;
-  const { notice } = await searchParams;
+  const { notice, edit } = await searchParams;
   const data = await getSnapshot();
   const student = data.students.find((s) => s.id === id);
   if (!student) notFound();
@@ -38,8 +38,8 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
           The student was saved, but the history entry was not. Please add a note.
         </p>
       )}
-      <details className="mt-3">
-        <summary className="link cursor-pointer text-sm">Edit details</summary>
+      <details className="mt-3" open={edit === "1"}>
+        <summary className="btn-quiet">Edit student</summary>
         <ActionForm action={updateStudentAction} version={versionOf(student)} submitLabel="Save details" className="card mt-3">
           <input type="hidden" name="id" value={student.id} />
           <StudentFields student={student} owners={ownerOptions(data.users)} />

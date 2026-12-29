@@ -44,7 +44,7 @@ export function ApplicationCard({ app, documents, today }: {
         </div>
       </dl>
       <details className="mt-4 border-t border-line pt-4">
-        <summary className="link cursor-pointer text-sm">Update application</summary>
+        <summary className="btn-quiet">Edit application</summary>
         <ActionForm action={updateApplicationAction} version={versionOf(app)} submitLabel="Save application" className="mt-4">
           <input type="hidden" name="id" value={app.id} />
           <ApplicationFields app={app} />

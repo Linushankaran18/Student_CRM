@@ -52,10 +52,10 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
         {matches.length} {matches.length === 1 ? "student" : "students"}{filtered && " match"}
       </p>
       {visible.length > 0 && (
-        <div className="mt-2 overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="relative mt-2 overflow-x-auto rounded-lg border border-line bg-white">
           <table className="w-full min-w-[40rem]">
             <thead className="border-b border-line">
-              <tr><th className="th">Student</th><th className="th">Applications</th><th className="th">Counsellor</th></tr>
+              <tr><th className="th">Student</th><th className="th">Applications</th><th className="th">Counsellor</th><th className="th"><span className="sr-only">Edit</span></th></tr>
             </thead>
             <tbody className="divide-y divide-line">
               {visible.map(({ student, applications }) => (
@@ -76,6 +76,9 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
                     </ul>
                   </td>
                   <td className="td">{names.get(student.ownerEmail.trim().toLowerCase()) || student.ownerEmail}</td>
+                  <td className="td text-right">
+                    <Link href={`/students/${student.id}?edit=1`} className="btn-small" aria-label={`Edit ${student.name}`}>Edit</Link>
+                  </td>
                 </tr>
               ))}
             </tbody>

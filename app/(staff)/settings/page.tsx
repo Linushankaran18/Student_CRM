@@ -61,6 +61,7 @@ export default async function SettingsPage() {
             {users.map((user) => (
               <details key={user.email} className="card">
                 <summary className="cursor-pointer">
+                  <span className="btn-small float-right">Edit</span>
                   <span className="font-medium">{user.name || user.email}</span>{" "}
                   <span className="text-sm text-muted">
                     {user.role}{user.active.trim().toUpperCase() !== "TRUE" && ", inactive"}

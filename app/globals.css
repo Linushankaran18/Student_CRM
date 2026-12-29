@@ -29,6 +29,13 @@
   .btn-quiet {
     @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-paper disabled:opacity-60;
   }
+  .btn-small {
+    @apply inline-flex cursor-pointer list-none items-center rounded-md border border-line bg-white px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft;
+  }
+  summary.btn-quiet,
+  summary.btn-small {
+    @apply list-none [&::-webkit-details-marker]:hidden;
+  }
   .field {
     @apply mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-normal text-ink;
   }
